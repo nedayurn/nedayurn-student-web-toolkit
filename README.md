@@ -80,13 +80,19 @@ data for the page and the records are gone.
 
 ## Tested
 
-`_check.py` (in this repo) validates HTML nesting, duplicate ids, absence of external assets, JS
-syntax, and 45 unit checks over the calculation cores — the GPA averages, the 4.5 vs 4.0 grade
-tables, 주휴수당 hours, insurance rates, months-to-goal rounding and the streak walker.
+Two scripts run without a browser or network, using [Duktape](https://dukpy.readthedocs.io) as the
+JS engine:
+
+- `_check.py` — HTML nesting, duplicate ids, absence of external assets, JS syntax, and 45 unit
+  checks over the calculation cores: GPA averages, the 4.5 vs 4.0 grade tables, 주휴수당 hours,
+  insurance rates, months-to-goal rounding, the streak walker.
+- `_smoke.py` — boots each page against a stub DOM, fires 30 real interactions (start/pause, add a
+  course, change the deduction mode, switch language and theme), reloads with saved storage, and
+  asserts the rendered values (`₩974,966` take-home for ₩10,320 × 20 h, 8 months to ₩5,000,000…).
 
 ```bash
 pip install dukpy
-python3 _check.py
+python3 _check.py && python3 _smoke.py
 ```
 
 ## Support

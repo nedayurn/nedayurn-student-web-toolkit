@@ -199,7 +199,7 @@ footer .links{display:flex;gap:14px;flex-wrap:wrap}
       </section>
 
       <section class="card">
-        <h2 data-en="Session log (today)">세션 기록 (오늘)</h2>
+        <h2 id="logTitle" data-en="Session log (today)">세션 기록 (오늘)</h2>
         <ul class="log" id="logList"></ul>
         <p class="note" id="logNote" data-en="Nothing yet — press Start.">아직 기록이 없어요. 시작을 눌러 보세요.</p>
       </section>
@@ -560,7 +560,7 @@ function applyLang(l){
   }
   try { localStorage.setItem('ndy.lang', l); } catch (e) {}
   startBtn.textContent = running ? t('pause') : (remain === totalSec() ? t('start') : t('resume'));
-  document.querySelector('.log').previousElementSibling.textContent = t('logTitle');
+  document.getElementById('logTitle').textContent = t('logTitle');
   document.getElementById('logNote').textContent = t('empty');
   paint(); renderStats(); renderLog();
 }

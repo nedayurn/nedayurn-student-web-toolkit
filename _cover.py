@@ -149,7 +149,7 @@ def make_itch(path, W=1260, H=1000):
     d = ImageDraw.Draw(img)
     cols = [("25:00", "FOCUS LEFT", 0.62, "62% of the session"),
             ("4.25", "GPA / 4.5", 0.94, "94% to target"),
-            ("974,970", "WON TAKE-HOME", 0.72, "72% to the goal")]
+            ("974,966", "WON TAKE-HOME", 0.72, "72% to the goal")]
     for i, (big, label, frac, cap) in enumerate(cols):
         x0 = 70 + i * 373
         if i:
