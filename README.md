@@ -1,6 +1,7 @@
 # Nedayurn Toolkit — 3 single-file web tools for students
 
 **Live demo → https://nedayurn.github.io/nedayurn-student-web-toolkit/**
+**Also on itch.io → https://nedayurnstudio.itch.io/nedayurn-toolkit** (playable in the page, pay-what-you-want)
 
 Three small tools that are meant to be *used*, not starred. Each one is a single HTML file with
 its CSS and JavaScript inlined — no build step, no npm, no CDN, no account. Double-click the file
@@ -14,6 +15,12 @@ and it runs; put it on a USB stick and it still runs with the Wi-Fi off.
 
 Built for a Korean student context (주휴수당, 4대보험, 4.5 만점) but every tool runs bilingually —
 한국어 / English, toggled in the top bar.
+
+![The hub page](screenshots/01-hub.png)
+
+| Focus Pomodoro | GPA Simulator | Wage & Savings |
+|---|---|---|
+| ![Pomodoro](screenshots/02-pomodoro.png) | ![GPA](screenshots/03-gpa.png) | ![Wage](screenshots/04-wage.png) |
 
 ---
 
@@ -45,6 +52,18 @@ Built for a Korean student context (주휴수당, 4대보험, 4.5 만점) but ev
   months to go and the projected month, with a 12-month projection chart
 
 ---
+
+## Screenshots
+
+Real captures of the deployed pages (`screenshots/`, 1824 × 1000):
+
+| File | Page |
+|---|---|
+| `01-hub.png` | `index.html` — hub |
+| `02-pomodoro.png` | `pomodoro.html` — timer, light theme |
+| `03-gpa.png` | `gpa-simulator.html` — courses + target simulator |
+| `04-wage.png` | `wage-tracker.html` — take-home and savings goal |
+| `05-pomodoro-dark.png` | `pomodoro.html` — dark theme, timer running |
 
 ## How to use
 
