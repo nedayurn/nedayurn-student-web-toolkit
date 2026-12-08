@@ -47,7 +47,7 @@ a:hover{text-decoration:underline}
 .tools{display:flex;gap:8px;align-items:center}
 .chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s}
 .chip:hover{border-color:var(--accent);color:var(--accent)}
-.chip.icon{padding:7px 10px;font-size:15px;line-height:1}
+.chip.icon{padding:6px;display:inline-flex;align-items:center;justify-content:center;line-height:0}.chip.icon svg{display:block}
 .hero{padding:44px 0 26px}
 .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:6px 12px}
 h1{font-size:clamp(28px,4.4vw,42px);line-height:1.14;letter-spacing:-.03em;margin:16px 0 10px;font-weight:800}
@@ -115,7 +115,7 @@ footer .links{display:flex;gap:14px;flex-wrap:wrap}
     <a class="brand" href="index.html"><span class="logo">◈</span><span>Nedayurn Toolkit</span></a>
     <div class="tools">
       <button class="chip" id="langBtn" data-en="한국어">EN</button>
-      <button class="chip icon" id="themeBtn" title="Theme" aria-label="Toggle theme">☾</button>
+      <button class="chip icon" id="themeBtn" title="Theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
     </div>
   </div>
 </header>
@@ -285,6 +285,7 @@ function project(saved, monthly, goal, months){
   return out;
 }
 /* CORE-END */
+function money(n){ return LANG === 'ko' ? group3(n) + '원' : '₩' + group3(n); }
 
 /* ---------- state ---------- */
 var LS = 'ndy.wage.v1';
@@ -320,25 +321,25 @@ function render(){
   var p = calcPay(S);
   var monthlySave = Math.max(0, (p.net - S.spend) * (S.saveRate / 100));
 
-  $('netVal').textContent = won(p.net);
+  $('netVal').textContent = money(p.net);
   $('netSub').textContent = LANG === 'ko'
     ? '월 ' + Math.round(S.weekly * S.weeks) + '시간 근무 기준 · 공제 ' + p.rate.toFixed(2) + '%'
     : 'Based on ' + Math.round(S.weekly * S.weeks) + ' h/month · ' + p.rate.toFixed(2) + '% deducted';
-  $('baseVal').textContent = won(p.base);
-  $('holiVal').textContent = won(p.holiday);
-  $('grossVal').textContent = won(p.gross);
-  $('dedVal').textContent = '-' + won(p.deduction);
-  $('realHourly').textContent = won(p.realHourly);
-  $('yearVal').textContent = won(p.net * 12);
+  $('baseVal').textContent = money(p.base);
+  $('holiVal').textContent = money(p.holiday);
+  $('grossVal').textContent = money(p.gross);
+  $('dedVal').textContent = '-' + money(p.deduction);
+  $('realHourly').textContent = money(p.realHourly);
+  $('yearVal').textContent = money(p.net * 12);
   $('holiHours').textContent = (Math.round(p.holHours * 100) / 100) + 'h';
-  $('weekNet').textContent = won(p.weekNet);
-  $('monthSave').textContent = won(monthlySave);
+  $('weekNet').textContent = money(p.weekNet);
+  $('monthSave').textContent = money(monthlySave);
 
   var goal = S.goal, saved = S.saved, left = Math.max(0, goal - saved);
   var pct = goal > 0 ? Math.min(100, saved / goal * 100) : 100;
   $('goalFill').style.width = pct.toFixed(1) + '%';
   $('goalPct').textContent = pct.toFixed(1) + '%';
-  $('goalLeft').textContent = left > 0 ? (LANG === 'ko' ? '남은 ' + won(left) : won(left) + ' to go') : (LANG === 'ko' ? '달성 🎉' : 'Reached 🎉');
+  $('goalLeft').textContent = left > 0 ? (LANG === 'ko' ? '남은 ' + money(left) : money(left) + ' to go') : (LANG === 'ko' ? '달성 🎉' : 'Reached 🎉');
 
   var months = monthsToGoal(left, monthlySave);
   var now = new Date();
@@ -355,8 +356,8 @@ function render(){
     monthsTxt = LANG === 'ko' ? months + '개월' : months + ' mo';
     dateTxt = LANG === 'ko' ? (d.y + '년 ' + d.m + '월') : (['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.m - 1] + ' ' + d.y);
     msg = LANG === 'ko'
-      ? '매달 <b>' + won(monthlySave) + '</b>씩 모으면 <b>' + dateTxt + '</b>에 목표 ' + won(goal) + '에 닿습니다.'
-      : 'Saving <b>' + won(monthlySave) + '</b> a month gets you to ' + won(goal) + ' by <b>' + dateTxt + '</b>.';
+      ? '매달 <b>' + money(monthlySave) + '</b>씩 모으면 <b>' + dateTxt + '</b>에 목표 ' + money(goal) + '에 닿습니다.'
+      : 'Saving <b>' + money(monthlySave) + '</b> a month gets you to ' + money(goal) + ' by <b>' + dateTxt + '</b>.';
   }
   $('monthsVal').textContent = monthsTxt;
   $('dateVal').textContent = dateTxt;
@@ -368,7 +369,7 @@ function render(){
   for (var k = 0; k < proj.length; k++){
     var h = Math.max(3, proj[k].total / maxV * 100);
     var d2 = addMonths(now.getFullYear(), now.getMonth() + 1, k + 1);
-    html += '<div class="colbar' + (proj[k].reached ? ' done' : '') + '" title="' + won(proj[k].total) + '">' +
+    html += '<div class="colbar' + (proj[k].reached ? ' done' : '') + '" title="' + money(proj[k].total) + '">' +
             '<i style="height:' + h.toFixed(1) + '%"></i><b>' + d2.m + '</b></div>';
   }
   $('chart').innerHTML = html;
@@ -395,10 +396,12 @@ for (var i = 0; i < dedBtns.length; i++){
 }
 
 /* ---------- theme + lang ---------- */
+var ICON_MOON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>';
+var ICON_SUN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 var themeBtn = $('themeBtn');
 function applyTheme(th){
   document.documentElement.setAttribute('data-theme', th);
-  themeBtn.textContent = th === 'dark' ? '☀' : '☾';
+  themeBtn.innerHTML = th === 'dark' ? ICON_SUN : ICON_MOON;
   try { localStorage.setItem('ndy.theme', th); } catch (e) {}
 }
 (function(){

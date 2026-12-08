@@ -190,8 +190,8 @@ def main():
         ("default GPA (A, 3cr)", from_run["gpa-simulator.html"]["gpa"], "4.00"),
         ("default credits", from_run["gpa-simulator.html"]["cred"], "3"),
         ("target need", from_run["gpa-simulator.html"]["need"], "4.00"),
-        ("take-home 10,320 x 20h", from_run["wage-tracker.html"]["net"], "₩974,966"),
-        ("monthly saving", from_run["wage-tracker.html"]["save"], "₩674,966"),
+        ("take-home 10,320 x 20h", from_run["wage-tracker.html"]["net"], "974,966원"),
+        ("monthly saving", from_run["wage-tracker.html"]["save"], "674,966원"),
         ("months to 5M", from_run["wage-tracker.html"]["months"], "8개월"),
         ("goal pct", from_run["wage-tracker.html"]["pct"], "0.0%"),
     ]
