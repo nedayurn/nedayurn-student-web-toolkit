@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPA &amp; Grade Simulator — Nedayurn Toolkit</title>
+<meta name="description" content="A 4.5 / 4.0 GPA calculator with a target-GPA simulator. Add your courses, see the average, and find out what you need in the credits that are left.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%235b5bd6'/><path d='M22 66l16-18 12 11 26-27' stroke='white' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{
+  --bg:#f5f6fb; --surface:#ffffff; --surface-2:#f0f2f9; --surface-3:#e9ecf6;
+  --text:#11141d; --muted:#5c6579; --line:#e2e6f0;
+  --accent:#5b5bd6; --accent-2:#8b5cf6; --accent-soft:rgba(91,91,214,.10); --on-accent:#ffffff;
+  --good:#0f9d76; --warn:#c2740a; --bad:#dc2626; --track:#e4e8f2;
+  --shadow:0 10px 30px rgba(17,20,29,.07);
+}
+html[data-theme="dark"]{
+  --bg:#0a0c12; --surface:#131722; --surface-2:#181d2b; --surface-3:#1f2536;
+  --text:#eef1f9; --muted:#98a2b8; --line:#252c3f;
+  --accent:#7d7dff; --accent-2:#a78bfa; --accent-soft:rgba(125,125,255,.16); --on-accent:#0a0c12;
+  --good:#34d399; --warn:#fbbf24; --bad:#f87171; --track:#232a3c;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 600px at 15% -10%, var(--accent-soft), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(139,92,246,.10), transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased; min-height:100vh;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+.topbar .inner{max-width:1080px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text)}
+.brand:hover{text-decoration:none}
+.logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(91,91,214,.35)}
+.tools{display:flex;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.icon{padding:7px 10px;font-size:15px;line-height:1}
+.hero{padding:44px 0 26px}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:6px 12px}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.14;letter-spacing:-.03em;margin:16px 0 10px;font-weight:800}
+.grad{background:linear-gradient(100deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{margin:0;color:var(--muted);font-size:16px;max-width:62ch}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;align-items:start;margin-top:26px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;font-weight:700}
+.side{display:flex;flex-direction:column;gap:18px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;padding:8px 16px;border-radius:9px;cursor:pointer;transition:.15s}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(17,20,29,.08)}
+html[data-theme="dark"] .seg button[aria-pressed="true"]{background:var(--surface-3)}
+.summary{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;margin:16px 0 18px}
+@media(max-width:520px){.summary{grid-template-columns:1fr 1fr}}
+.big{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border-radius:16px;padding:16px 18px;grid-row:span 1}
+html[data-theme="dark"] .big{color:#0a0c12}
+.big span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.big b{display:block;font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big small{opacity:.85;font-size:12px}
+.stat{background:var(--surface-2);border-radius:16px;padding:14px 16px}
+.stat span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stat b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:0 8px 8px}
+th.num,td.num{text-align:center}
+td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:middle}
+tr:first-child td{border-top:0}
+input[type=text],input[type=number],select{font:inherit;font-size:14px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
+input[type=text]:focus,input[type=number]:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+input[type=number]{text-align:center;-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;padding-right:26px}
+.del{border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer;border-radius:8px;padding:4px 7px;line-height:1}
+.del:hover{background:var(--surface-2);color:var(--bad)}
+.rowactions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{border:0;border-radius:11px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:10px 14px;transition:.15s}
+.btn-add{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;box-shadow:0 8px 20px rgba(91,91,214,.28)}
+html[data-theme="dark"] .btn-add{color:#0a0c12}
+.btn-ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+.btn-ghost:hover{background:var(--surface-3)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.result{border-radius:16px;padding:16px 18px;background:var(--surface-2);margin-top:6px}
+.result .need{font-size:34px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15}
+.result p{margin:6px 0 0;font-size:13.5px;color:var(--muted)}
+.ok{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.meter{position:relative;height:12px;border-radius:99px;background:var(--track);margin:18px 0 6px;overflow:visible}
+.meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .3s}
+.meter .target{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--text);opacity:.55;border-radius:2px}
+.meter-legend{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.bar-row{display:grid;grid-template-columns:44px 1fr 62px;gap:9px;align-items:center;font-size:12.5px}
+.bar-row .bar{height:8px;border-radius:99px;background:var(--track);overflow:hidden}
+.bar-row .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:99px}
+.bar-row b{text-align:right;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.note code{background:var(--surface-2);border-radius:5px;padding:1px 5px;font-size:12px}
+footer{margin-top:34px;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+footer .links{display:flex;gap:14px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="index.html"><span class="logo">◈</span><span>Nedayurn Toolkit</span></a>
+    <div class="tools">
+      <button class="chip" id="langBtn" data-en="한국어">EN</button>
+      <button class="chip icon" id="themeBtn" title="Theme" aria-label="Toggle theme">☾</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="kicker" data-en="Tool 02 · Grades">툴 02 · 학점</span>
+    <h1>College <span class="grad">GPA</span> &amp; Grade Simulator</h1>
+    <p class="lede" data-en="Type in your courses and see the average update as you go. Then ask the useful question: with the credits I have left, what do I need to hit my target?">과목을 입력하면 평점이 바로 바뀝니다. 그리고 진짜 궁금한 것 — 남은 학점으로 목표 학점을 맞추려면 몇 점이 필요한지까지 한 화면에서 계산합니다.</p>
+  </section>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px">
+        <h2 style="margin:0" data-en="Courses">과목</h2>
+        <div class="seg" id="scaleSeg">
+          <button data-scale="4.5" aria-pressed="true">4.5</button>
+          <button data-scale="4.0" aria-pressed="false">4.0</button>
+        </div>
+      </div>
+
+      <div class="summary">
+        <div class="big">
+          <span data-en="Term GPA">평균 평점</span>
+          <b id="gpaVal">0.00</b>
+          <small id="gpaScale">/ 4.5</small>
+        </div>
+        <div class="stat"><span data-en="Credits">이수 학점</span><b id="credVal">0</b></div>
+        <div class="stat"><span data-en="Courses">과목 수</span><b id="countVal">0</b></div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th data-en="Course">과목</th>
+            <th class="num" style="width:76px" data-en="Credit">학점</th>
+            <th class="num" style="width:96px" data-en="Grade">성적</th>
+            <th style="width:38px"></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+
+      <div class="rowactions">
+        <button class="btn btn-add" id="addBtn" data-en="+ Add course">+ 과목 추가</button>
+        <button class="btn btn-ghost" id="sampleBtn" data-en="Load sample">예시 불러오기</button>
+        <button class="btn btn-ghost" id="clearBtn" data-en="Clear all">전체 지우기</button>
+      </div>
+      <p class="note" data-en="P / NP courses are left out of the average — set the grade to P and its credit is ignored.">P/NP 과목은 평점 계산에서 빠집니다. 성적을 <code>P</code>로 두면 해당 학점은 합계에서 제외됩니다.</p>
+    </section>
+
+    <!-- RIGHT -->
+    <div class="side">
+      <section class="card">
+        <h2 data-en="Target simulator">목표 학점 시뮬레이터</h2>
+        <div class="field">
+          <label for="targetGpa" data-en="Target GPA">목표 평점</label>
+          <input type="number" id="targetGpa" value="4.0" step="0.05" min="0" max="4.5">
+        </div>
+        <div class="field">
+          <label for="remainCredits" data-en="Credits left to take">남은 학점</label>
+          <input type="number" id="remainCredits" value="18" step="1" min="0" max="200">
+        </div>
+        <div class="result">
+          <div class="need" id="needVal">—</div>
+          <p id="needMsg"></p>
+        </div>
+        <div class="meter"><div class="fill" id="meterFill" style="width:0"></div><div class="target" id="meterTarget" style="left:0"></div></div>
+        <div class="meter-legend"><span>0</span><span id="meterMax">4.5</span></div>
+      </section>
+
+      <section class="card">
+        <h2 data-en="Grade distribution">성적 분포</h2>
+        <div class="bars" id="bars"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>© 2027 Nedayurn Toolkit · MIT License</span>
+    <span class="links">
+      <a href="index.html" data-en="← All tools">← 전체 툴</a>
+      <a href="https://ko-fi.com/nedayurnstudio" target="_blank" rel="noopener">☕ Ko-fi</a>
+      <a href="https://github.com/nedayurn" target="_blank" rel="noopener">GitHub</a>
+    </span>
+  </footer>
+</main>
+
+<script>
+/* ---------- core (pure) ---------- */
+/* CORE-START */
+var GRADES_45 = [
+  { g:'A+', p:4.5 }, { g:'A', p:4.0 }, { g:'B+', p:3.5 }, { g:'B', p:3.0 },
+  { g:'C+', p:2.5 }, { g:'C', p:2.0 }, { g:'D+', p:1.5 }, { g:'D', p:1.0 }, { g:'F', p:0 }
+];
+var GRADES_40 = [
+  { g:'A+', p:4.0 }, { g:'A', p:4.0 }, { g:'A-', p:3.7 }, { g:'B+', p:3.3 }, { g:'B', p:3.0 },
+  { g:'B-', p:2.7 }, { g:'C+', p:2.3 }, { g:'C', p:2.0 }, { g:'C-', p:1.7 }, { g:'D+', p:1.3 },
+  { g:'D', p:1.0 }, { g:'D-', p:0.7 }, { g:'F', p:0 }
+];
+function gradeTable(scale){ return Number(scale) === 4 ? GRADES_40 : GRADES_45; }
+function maxGpa(scale){ return Number(scale) === 4 ? 4.0 : 4.5; }
+function gradePoint(grade, scale){
+  var t = gradeTable(scale);
+  for (var i = 0; i < t.length; i++){ if (t[i].g === grade) return t[i].p; }
+  return null;
+}
+function calcGpa(courses, scale){
+  var pts = 0, crs = 0;
+  for (var i = 0; i < courses.length; i++){
+    var c = courses[i], p = gradePoint(c.g, scale), cr = Number(c.c) || 0;
+    if (p === null || cr <= 0) continue;
+    pts += p * cr; crs += cr;
+  }
+  return { gpa: crs > 0 ? pts / crs : 0, credits: crs, counted: 0 };
+}
+function calcStats(courses, scale){
+  var pts = 0, crs = 0, n = 0;
+  for (var i = 0; i < courses.length; i++){
+    var c = courses[i], p = gradePoint(c.g, scale), cr = Number(c.c) || 0;
+    if (p === null || cr <= 0) continue;
+    pts += p * cr; crs += cr; n++;
+  }
+  return { gpa: crs > 0 ? pts / crs : 0, credits: crs, count: n };
+}
+/* GPA needed on the remaining credits to reach `target` overall. */
+function requiredGpa(gpaNow, creditsNow, target, creditsLeft){
+  var left = Number(creditsLeft) || 0;
+  if (left <= 0) return null;
+  var total = (Number(creditsNow) || 0) + left;
+  var need = (Number(target) * total - Number(gpaNow) * (Number(creditsNow) || 0)) / left;
+  return need;
+}
+function distribution(courses, scale){
+  var t = gradeTable(scale), out = [];
+  for (var i = 0; i < t.length; i++){
+    var c = 0;
+    for (var j = 0; j < courses.length; j++){
+      if (courses[j].g === t[i].g && (Number(courses[j].c) || 0) > 0) c++;
+    }
+    out.push({ g: t[i].g, n: c });
+  }
+  return out;
+}
+function round2(n){ return Math.round(n * 100) / 100; }
+/* CORE-END */
+
+/* ---------- state ---------- */
+var LS = 'ndy.gpa.v1';
+var S = { scale: 4.5, courses: [] };
+try {
+  var raw = localStorage.getItem(LS);
+  if (raw){
+    var o = JSON.parse(raw) || {};
+    if (o.scale) S.scale = Number(o.scale) === 4 ? 4.0 : 4.5;
+    if (Array.isArray(o.courses)) S.courses = o.courses.map(function(c){ return { n: String(c.n || ''), c: Number(c.c) || 0, g: String(c.g || 'A') }; });
+  }
+} catch (e) {}
+if (!S.courses.length) S.courses = [{ n: '', c: 3, g: 'A' }];
+function save(){ try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+
+var LANG = 'ko';
+var SAMPLE_KO = [
+  { n:'전공기초: 프로그래밍', c:3, g:'A+' }, { n:'대학영어 1', c:2, g:'B+' },
+  { n:'일반수학 1', c:3, g:'A' }, { n:'교양: 한국사의 이해', c:2, g:'B' },
+  { n:'전공: 자료구조', c:3, g:'A' }
+];
+var SAMPLE_EN = [
+  { n:'Intro to Programming', c:3, g:'A' }, { n:'College English 1', c:2, g:'B+' },
+  { n:'Calculus 1', c:3, g:'A-' }, { n:'History of Korea', c:2, g:'B' },
+  { n:'Data Structures', c:3, g:'A' }
+];
+
+/* ---------- render ---------- */
+var tbody = document.getElementById('rows');
+
+function gradeOptions(selected){
+  var t = gradeTable(S.scale), html = '';
+  for (var i = 0; i < t.length; i++){
+    html += '<option value="' + t[i].g + '"' + (t[i].g === selected ? ' selected' : '') + '>' + t[i].g + ' (' + t[i].p.toFixed(1) + ')</option>';
+  }
+  html += '<option value="P"' + (selected === 'P' ? ' selected' : '') + '>P / NP</option>';
+  return html;
+}
+function renderRows(){
+  tbody.innerHTML = '';
+  for (var i = 0; i < S.courses.length; i++){
+    (function(idx){
+      var c = S.courses[idx];
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td');
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.value = c.n; inp.placeholder = LANG === 'ko' ? '과목명' : 'Course name';
+      inp.setAttribute('data-i', idx);
+      inp.addEventListener('input', function(){ S.courses[idx].n = inp.value; save(); });
+      td1.appendChild(inp);
+
+      var td2 = document.createElement('td'); td2.className = 'num';
+      var cr = document.createElement('input');
+      cr.type = 'number'; cr.min = '0'; cr.max = '12'; cr.step = '1'; cr.value = c.c; cr.setAttribute('data-i', idx);
+      cr.addEventListener('input', function(){
+        var v = parseInt(cr.value, 10);
+        S.courses[idx].c = isNaN(v) ? 0 : Math.max(0, Math.min(12, v));
+        save(); recalc();
+      });
+      td2.appendChild(cr);
+
+      var td3 = document.createElement('td'); td3.className = 'num';
+      var sel = document.createElement('select');
+      sel.innerHTML = gradeOptions(c.g); sel.setAttribute('data-i', idx);
+      sel.addEventListener('change', function(){ S.courses[idx].g = sel.value; save(); recalc(); });
+      td3.appendChild(sel);
+
+      var td4 = document.createElement('td');
+      var del = document.createElement('button');
+      del.className = 'del'; del.innerHTML = '&times;'; del.title = 'Remove'; del.setAttribute('aria-label', 'Remove row');
+      del.addEventListener('click', function(){
+        if (S.courses.length <= 1){ S.courses = [{ n:'', c:3, g:'A' }]; }
+        else { S.courses.splice(idx, 1); }
+        save(); renderRows(); recalc();
+      });
+      td4.appendChild(del);
+
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4);
+      tbody.appendChild(tr);
+    })(i);
+  }
+}
+function recalc(){
+  var st = calcStats(S.courses, S.scale);
+  var max = maxGpa(S.scale);
+  document.getElementById('gpaVal').textContent = st.gpa.toFixed(2);
+  document.getElementById('gpaScale').textContent = '/ ' + max.toFixed(1);
+  document.getElementById('credVal').textContent = String(st.credits);
+  document.getElementById('countVal').textContent = String(st.count);
+
+  var target = Number(document.getElementById('targetGpa').value) || 0;
+  var left = Number(document.getElementById('remainCredits').value) || 0;
+  var need = requiredGpa(st.gpa, st.credits, target, left);
+  var needEl = document.getElementById('needVal');
+  var msgEl = document.getElementById('needMsg');
+  needEl.className = 'need';
+
+  if (need === null){
+    needEl.textContent = '—';
+    msgEl.textContent = LANG === 'ko' ? '남은 학점을 입력하면 필요한 평점이 나옵니다.' : 'Enter the credits you have left to see what you need.';
+  } else if (need <= 0){
+    needEl.textContent = LANG === 'ko' ? '이미 달성' : 'Already there';
+    needEl.classList.add('ok');
+    msgEl.textContent = LANG === 'ko'
+      ? '지금 평점(' + st.gpa.toFixed(2) + ')만 유지하면 목표 ' + target.toFixed(2) + '을 넘습니다. 학점을 더 쌓을수록 목표가 단단해집니다.'
+      : 'Holding your current ' + st.gpa.toFixed(2) + ' is enough to clear ' + target.toFixed(2) + '. Extra credits only make it safer.';
+  } else if (need > max + 0.0001){
+    needEl.textContent = need.toFixed(2);
+    needEl.classList.add('bad');
+    msgEl.textContent = LANG === 'ko'
+      ? '만점(' + max.toFixed(1) + ')을 넘는 값이라 이 조합으로는 불가능합니다. 남은 학점을 늘리거나 목표를 ' + st.gpa.toFixed(2) + '~' + max.toFixed(1) + ' 사이로 조정해 보세요.'
+      : 'That is above the maximum (' + max.toFixed(1) + '), so it cannot be done in these credits. Take more credits, or set the target between ' + st.gpa.toFixed(2) + ' and ' + max.toFixed(1) + '.';
+  } else {
+    needEl.textContent = need.toFixed(2);
+    needEl.classList.add(need > max - 0.3 ? 'warn' : 'ok');
+    var per = LANG === 'ko' ? '남은 ' + left + '학점에서 평균 ' + need.toFixed(2) + '를 받으면 최종 ' + target.toFixed(2) + '이 됩니다.' : 'Averaging ' + need.toFixed(2) + ' over the remaining ' + left + ' credits lands you at ' + target.toFixed(2) + '.';
+    msgEl.textContent = per;
+  }
+
+  var pct = Math.max(0, Math.min(1, st.gpa / max)) * 100;
+  document.getElementById('meterFill').style.width = pct.toFixed(1) + '%';
+  document.getElementById('meterTarget').style.left = (Math.max(0, Math.min(1, target / max)) * 100).toFixed(1) + '%';
+  document.getElementById('meterMax').textContent = max.toFixed(1);
+
+  var d = distribution(S.courses, S.scale), maxN = 1, bars = '';
+  for (var i = 0; i < d.length; i++){ if (d[i].n > maxN) maxN = d[i].n; }
+  for (var k = 0; k < d.length; k++){
+    var w = (d[k].n / maxN) * 100;
+    bars += '<div class="bar-row"><span>' + d[k].g + '</span><span class="bar"><i style="width:' + w.toFixed(1) + '%"></i></span><b>' + d[k].n + '</b></div>';
+  }
+  document.getElementById('bars').innerHTML = bars;
+}
+
+/* ---------- controls ---------- */
+document.getElementById('addBtn').addEventListener('click', function(){
+  S.courses.push({ n:'', c:3, g:'A' });
+  save(); renderRows(); recalc();
+  var inputs = tbody.querySelectorAll('input[type=text]');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+});
+document.getElementById('sampleBtn').addEventListener('click', function(){
+  S.courses = (LANG === 'ko' ? SAMPLE_KO : SAMPLE_EN).map(function(c){ return { n:c.n, c:c.c, g:c.g }; });
+  save(); renderRows(); recalc();
+});
+document.getElementById('clearBtn').addEventListener('click', function(){
+  S.courses = [{ n:'', c:3, g:'A' }];
+  save(); renderRows(); recalc();
+});
+var segBtns = document.querySelectorAll('#scaleSeg button');
+for (var i = 0; i < segBtns.length; i++){
+  segBtns[i].addEventListener('click', function(){
+    S.scale = Number(this.getAttribute('data-scale'));
+    for (var j = 0; j < segBtns.length; j++){ segBtns[j].setAttribute('aria-pressed', segBtns[j] === this ? 'true' : 'false'); }
+    for (var k = 0; k < S.courses.length; k++){
+      if (S.courses[k].g !== 'P' && gradePoint(S.courses[k].g, S.scale) === null){
+        S.courses[k].g = Number(S.scale) === 4 ? 'A' : 'A+';
+      }
+    }
+    document.getElementById('targetGpa').max = String(maxGpa(S.scale));
+    document.getElementById('targetGpa').value = String(Math.min(Number(document.getElementById('targetGpa').value) || 0, maxGpa(S.scale)));
+    save(); renderRows(); recalc();
+  });
+}
+document.getElementById('targetGpa').addEventListener('input', recalc);
+document.getElementById('remainCredits').addEventListener('input', recalc);
+
+/* ---------- theme + lang ---------- */
+var themeBtn = document.getElementById('themeBtn');
+function applyTheme(th){
+  document.documentElement.setAttribute('data-theme', th);
+  themeBtn.textContent = th === 'dark' ? '☀' : '☾';
+  try { localStorage.setItem('ndy.theme', th); } catch (e) {}
+}
+(function(){
+  var saved = null;
+  try { saved = localStorage.getItem('ndy.theme'); } catch (e) {}
+  if (!saved) saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  applyTheme(saved);
+  if (S.scale === 4.0) document.getElementById('targetGpa').value = '3.5';
+  else document.getElementById('targetGpa').value = '4.0';
+  document.getElementById('targetGpa').max = String(maxGpa(S.scale));
+})();
+themeBtn.addEventListener('click', function(){
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+});
+
+var langBtn = document.getElementById('langBtn');
+var ORIG = [];
+(function(){
+  var nodes = document.querySelectorAll('[data-en]');
+  for (var i = 0; i < nodes.length; i++){ ORIG.push({ el: nodes[i], ko: nodes[i].textContent }); }
+})();
+function applyLang(l){
+  LANG = l;
+  document.documentElement.setAttribute('lang', l === 'ko' ? 'ko' : 'en');
+  langBtn.textContent = l === 'ko' ? 'EN' : '한국어';
+  for (var i = 0; i < ORIG.length; i++){
+    var it = ORIG[i], en = it.el.getAttribute('data-en');
+    it.el.textContent = (l === 'ko' || !en) ? it.ko : en;
+  }
+  try { localStorage.setItem('ndy.lang', l); } catch (e) {}
+  renderRows(); recalc();
+}
+langBtn.addEventListener('click', function(){ applyLang(LANG === 'ko' ? 'en' : 'ko'); });
+
+/* ---------- init ---------- */
+renderRows(); recalc();
+var savedLang = null;
+try { savedLang = localStorage.getItem('ndy.lang'); } catch (e) {}
+if (savedLang === 'en') applyLang('en');
+</script>
+</body>
+</html>

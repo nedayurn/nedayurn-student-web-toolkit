@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part-Time Wage &amp; Savings Tracker — Nedayurn Toolkit</title>
+<meta name="description" content="Work out a real part-time paycheque: hourly wage, weekly holiday pay, insurance and tax, take-home pay — then see how many months to your savings goal.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%235b5bd6'/><path d='M50 20v60M32 36h27a11 11 0 010 22H36a11 11 0 000 22h30' stroke='white' stroke-width='8' fill='none' stroke-linecap='round'/></svg>">
+<style>
+:root{
+  --bg:#f5f6fb; --surface:#ffffff; --surface-2:#f0f2f9; --surface-3:#e9ecf6;
+  --text:#11141d; --muted:#5c6579; --line:#e2e6f0;
+  --accent:#5b5bd6; --accent-2:#8b5cf6; --accent-soft:rgba(91,91,214,.10); --on-accent:#ffffff;
+  --good:#0f9d76; --warn:#c2740a; --bad:#dc2626; --track:#e4e8f2;
+  --shadow:0 10px 30px rgba(17,20,29,.07);
+}
+html[data-theme="dark"]{
+  --bg:#0a0c12; --surface:#131722; --surface-2:#181d2b; --surface-3:#1f2536;
+  --text:#eef1f9; --muted:#98a2b8; --line:#252c3f;
+  --accent:#7d7dff; --accent-2:#a78bfa; --accent-soft:rgba(125,125,255,.16); --on-accent:#0a0c12;
+  --good:#34d399; --warn:#fbbf24; --bad:#f87171; --track:#232a3c;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 600px at 15% -10%, var(--accent-soft), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(139,92,246,.10), transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased; min-height:100vh;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+.topbar .inner{max-width:1080px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text)}
+.brand:hover{text-decoration:none}
+.logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(91,91,214,.35)}
+.tools{display:flex;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.icon{padding:7px 10px;font-size:15px;line-height:1}
+.hero{padding:44px 0 26px}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:6px 12px}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.14;letter-spacing:-.03em;margin:16px 0 10px;font-weight:800}
+.grad{background:linear-gradient(100deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{margin:0;color:var(--muted);font-size:16px;max-width:62ch}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;margin-top:26px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;font-weight:700}
+.col{display:flex;flex-direction:column;gap:18px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.inputwrap{position:relative;display:flex;align-items:center}
+.inputwrap input{width:100%;font:inherit;font-size:15px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:11px 44px 11px 12px;font-variant-numeric:tabular-nums}
+.inputwrap input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.inputwrap .unit{position:absolute;right:12px;font-size:12.5px;color:var(--muted);font-weight:600;pointer-events:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:flex;background:var(--surface-2);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;padding:8px 6px;border-radius:9px;cursor:pointer;transition:.15s;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(17,20,29,.08)}
+html[data-theme="dark"] .seg button[aria-pressed="true"]{background:var(--surface-3)}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;margin:2px 0 14px}
+.switch{position:relative;width:42px;height:24px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch span{position:absolute;inset:0;background:var(--track);border-radius:999px;transition:.18s;pointer-events:none}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch input:checked + span{background:var(--accent)}
+.switch input:checked + span::after{transform:translateX(18px)}
+.pay{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border-radius:18px;padding:18px 20px}
+html[data-theme="dark"] .pay{color:#0a0c12}
+.pay span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.88}
+.pay b{display:block;font-size:38px;line-height:1.15;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pay small{opacity:.9;font-size:12.5px}
+.rows{margin-top:14px;display:flex;flex-direction:column}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.row:last-child{border-bottom:0}
+.row span{color:var(--muted)}
+.row b{font-variant-numeric:tabular-nums;font-weight:700}
+.row b.neg{color:var(--bad)} .row b.pos{color:var(--good)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+@media(max-width:520px){.tiles{grid-template-columns:1fr 1fr}}
+.tile{background:var(--surface-2);border-radius:14px;padding:12px 14px}
+.tile span{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.tile b{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.progress{height:14px;border-radius:99px;background:var(--track);overflow:hidden;margin:14px 0 8px}
+.progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .35s}
+.legend{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.chart{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:18px}
+.chart .colbar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+.chart .colbar i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:var(--surface-3);min-height:3px;transition:height .3s}
+.chart .colbar.done i{background:linear-gradient(180deg,var(--accent-2),var(--accent))}
+.chart .colbar b{font-size:10.5px;color:var(--muted);font-weight:600}
+.goal-msg{font-size:13.5px;color:var(--muted);margin:10px 0 0}
+.goal-msg b{color:var(--text)}
+.note{font-size:12.5px;color:var(--muted);margin:14px 0 0;line-height:1.6}
+.note code{background:var(--surface-2);border-radius:5px;padding:1px 5px;font-size:12px}
+footer{margin-top:34px;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+footer .links{display:flex;gap:14px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="index.html"><span class="logo">◈</span><span>Nedayurn Toolkit</span></a>
+    <div class="tools">
+      <button class="chip" id="langBtn" data-en="한국어">EN</button>
+      <button class="chip icon" id="themeBtn" title="Theme" aria-label="Toggle theme">☾</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="kicker" data-en="Tool 03 · Money">툴 03 · 알바</span>
+    <h1>Part-Time Wage &amp; <span class="grad">Savings</span> Tracker</h1>
+    <p class="lede" data-en="Hourly wage in, real take-home out — weekly holiday pay, insurance and tax included. Then flip it round: how many months until your savings target?">시급만 넣으면 주휴수당·4대보험·세금까지 반영한 실수령액이 나옵니다. 여기에 목표 시드머니를 넣으면 몇 달이면 닿는지 바로 보여요.</p>
+  </section>
+
+  <div class="grid">
+    <!-- PAY -->
+    <section class="card">
+      <h2 data-en="Your shift">근무 조건</h2>
+      <div class="field">
+        <label for="hourly" data-en="Hourly wage">시급</label>
+        <div class="inputwrap"><input type="number" id="hourly" value="10320" min="0" step="10"><span class="unit">원</span></div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="weekly" data-en="Hours per week">주 근무시간</label>
+          <div class="inputwrap"><input type="number" id="weekly" value="20" min="0" max="68" step="0.5"><span class="unit">h</span></div>
+        </div>
+        <div class="field">
+          <label for="weeks" data-en="Weeks per month">월 근무주수</label>
+          <div class="inputwrap"><input type="number" id="weeks" value="4.345" min="4" max="4.6" step="0.005"><span class="unit">주</span></div>
+        </div>
+      </div>
+      <div class="switch-row"><span data-en="Include weekly holiday pay">주휴수당 포함</span><label class="switch"><input type="checkbox" id="useHoliday" checked><span></span></label></div>
+      <div class="field">
+        <label data-en="Deductions">공제 방식</label>
+        <div class="seg" id="dedSeg">
+          <button data-ded="insurance" aria-pressed="true" data-en="4 insurances">4대보험</button>
+          <button data-ded="freelance" aria-pressed="false" data-en="3.3%">3.3%</button>
+          <button data-ded="none" aria-pressed="false" data-en="None">없음</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="taxRate" data-en="Extra income tax (%)">추가 소득세율 (%)</label>
+        <div class="inputwrap"><input type="number" id="taxRate" value="0" min="0" max="30" step="0.1"><span class="unit">%</span></div>
+      </div>
+
+      <div class="pay" style="margin-top:6px">
+        <span data-en="Take-home per month">월 실수령액</span>
+        <b id="netVal">₩0</b>
+        <small id="netSub"></small>
+      </div>
+      <div class="rows">
+        <div class="row"><span data-en="Base pay">기본급</span><b id="baseVal">₩0</b></div>
+        <div class="row"><span data-en="Weekly holiday pay">주휴수당</span><b id="holiVal">₩0</b></div>
+        <div class="row"><span data-en="Gross">세전 합계</span><b id="grossVal">₩0</b></div>
+        <div class="row"><span data-en="Deductions">공제 합계</span><b class="neg" id="dedVal">₩0</b></div>
+      </div>
+      <div class="tiles">
+        <div class="tile"><span data-en="Per hour (real)">실질 시급</span><b id="realHourly">₩0</b></div>
+        <div class="tile"><span data-en="Per year">연 환산</span><b id="yearVal">₩0</b></div>
+        <div class="tile"><span data-en="Holiday hrs / week">주휴시간</span><b id="holiHours">0h</b></div>
+      </div>
+      <p class="note" data-en="Weekly holiday pay applies when you work 15+ hours a week and keep the full week; the holiday hours are min(8, weekly hours ÷ 40 × 8). Rates: pension 4.5%, health 3.545%, long-term care 0.4591%, employment 0.9%. Check with your workplace — real deductions vary.">주휴수당은 주 15시간 이상·개근일 때 발생하고, 주휴시간은 <code>min(8, 주 근무시간 ÷ 40 × 8)</code>로 계산했습니다. 요율은 국민연금 4.5% · 건강보험 3.545% · 장기요양 0.4591% · 고용보험 0.9% 기준이며, 실제 공제는 사업장마다 다를 수 있습니다.</p>
+    </section>
+
+    <!-- SAVINGS -->
+    <div class="col">
+      <section class="card">
+        <h2 data-en="Savings goal">저축 목표</h2>
+        <div class="field">
+          <label for="goal" data-en="Target amount">목표 금액 (시드머니)</label>
+          <div class="inputwrap"><input type="number" id="goal" value="5000000" min="0" step="100000"><span class="unit">원</span></div>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="saved" data-en="Already saved">이미 모은 금액</label>
+            <div class="inputwrap"><input type="number" id="saved" value="0" min="0" step="10000"><span class="unit">원</span></div>
+          </div>
+          <div class="field">
+            <label for="spend" data-en="Monthly spending">월 지출</label>
+            <div class="inputwrap"><input type="number" id="spend" value="300000" min="0" step="10000"><span class="unit">원</span></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="saveRate" data-en="Share of take-home saved (%)">저축 비율 (%)</label>
+          <div class="inputwrap"><input type="number" id="saveRate" value="100" min="0" max="100" step="5"><span class="unit">%</span></div>
+        </div>
+        <div class="progress"><i id="goalFill" style="width:0%"></i></div>
+        <div class="legend"><span id="goalPct">0%</span><span id="goalLeft">₩0</span></div>
+        <p class="goal-msg" id="goalMsg"></p>
+        <div class="chart" id="chart"></div>
+        <p class="note" data-en="The bars show where your savings land month by month if nothing changes.">막대는 지금 조건이 그대로일 때 달마다 쌓이는 금액입니다.</p>
+      </section>
+
+      <section class="card">
+        <h2 data-en="Rule of thumb">참고</h2>
+        <div class="rows">
+          <div class="row"><span data-en="Weekly take-home">주당 실수령</span><b id="weekNet">₩0</b></div>
+          <div class="row"><span data-en="Saved per month">월 저축액</span><b class="pos" id="monthSave">₩0</b></div>
+          <div class="row"><span data-en="Months to goal">목표까지</span><b id="monthsVal">—</b></div>
+          <div class="row"><span data-en="Expected date">예상 시점</span><b id="dateVal">—</b></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>© 2027 Nedayurn Toolkit · MIT License</span>
+    <span class="links">
+      <a href="index.html" data-en="← All tools">← 전체 툴</a>
+      <a href="https://ko-fi.com/nedayurnstudio" target="_blank" rel="noopener">☕ Ko-fi</a>
+      <a href="https://github.com/nedayurn" target="_blank" rel="noopener">GitHub</a>
+    </span>
+  </footer>
+</main>
+
+<script>
+/* ---------- core (pure) ---------- */
+/* CORE-START */
+var INSURANCE_RATE = 4.5 + 3.545 + 0.4591 + 0.9; /* 9.4041 % employee side */
+function num(v, fallback){
+  var n = Number(v);
+  return isNaN(n) ? (fallback || 0) : n;
+}
+function holidayHours(weekly){
+  var w = num(weekly);
+  if (w < 15) return 0;
+  return Math.min(8, w / 40 * 8);
+}
+function calcPay(o){
+  var hourly = num(o.hourly), weekly = num(o.weekly), weeks = num(o.weeks, 4.345);
+  var base = hourly * weekly * weeks;
+  var holHours = o.useHoliday ? holidayHours(weekly) : 0;
+  var holiday = hourly * holHours * weeks;
+  var gross = base + holiday;
+  var rate = 0;
+  if (o.deduction === 'insurance') rate = INSURANCE_RATE + num(o.taxRate);
+  else if (o.deduction === 'freelance') rate = 3.3 + num(o.taxRate);
+  var deduction = gross * rate / 100;
+  return {
+    base: base, holiday: holiday, gross: gross, holHours: holHours,
+    rate: rate, deduction: deduction, net: gross - deduction,
+    weekNet: weekly > 0 ? (gross - deduction) / weeks : 0,
+    realHourly: weekly > 0 ? (gross - deduction) / (weekly * weeks) : 0
+  };
+}
+function monthsToGoal(remaining, monthly){
+  if (remaining <= 0) return 0;
+  if (monthly <= 0) return null;
+  return Math.ceil(remaining / monthly);
+}
+function addMonths(y, m, n){
+  var idx = (y * 12 + (m - 1)) + n;
+  return { y: Math.floor(idx / 12), m: (idx % 12) + 1 };
+}
+function group3(n){
+  var v = Math.round(num(n));
+  var s = String(Math.abs(v)), out = '';
+  while (s.length > 3){ out = ',' + s.slice(-3) + out; s = s.slice(0, -3); }
+  return (v < 0 ? '-' : '') + s + out;
+}
+function won(n){ return '₩' + group3(n); }
+/* Build cumulative savings for the next 12 months. */
+function project(saved, monthly, goal, months){
+  var out = [], cur = num(saved);
+  for (var i = 1; i <= months; i++){
+    cur = cur + num(monthly);
+    out.push({ i: i, total: cur, reached: cur >= num(goal) });
+  }
+  return out;
+}
+/* CORE-END */
+
+/* ---------- state ---------- */
+var LS = 'ndy.wage.v1';
+var LANG = 'ko';
+var DEFAULTS = { hourly:10320, weekly:20, weeks:4.345, useHoliday:true, deduction:'insurance', taxRate:0, goal:5000000, saved:0, spend:300000, saveRate:100 };
+var S = {};
+(function(){
+  for (var k in DEFAULTS) S[k] = DEFAULTS[k];
+  try {
+    var raw = localStorage.getItem(LS);
+    if (raw){
+      var o = JSON.parse(raw) || {};
+      for (var j in DEFAULTS) if (o[j] !== undefined) S[j] = o[j];
+    }
+  } catch (e) {}
+})();
+function save(){ try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+
+var $ = function(id){ return document.getElementById(id); };
+
+function inputs(){
+  S.hourly = num($('hourly').value, DEFAULTS.hourly);
+  S.weekly = num($('weekly').value, DEFAULTS.weekly);
+  S.weeks = Math.max(4, Math.min(4.6, num($('weeks').value, 4.345)));
+  S.taxRate = Math.max(0, Math.min(30, num($('taxRate').value, 0)));
+  S.goal = Math.max(0, num($('goal').value, 0));
+  S.saved = Math.max(0, num($('saved').value, 0));
+  S.spend = Math.max(0, num($('spend').value, 0));
+  S.saveRate = Math.max(0, Math.min(100, num($('saveRate').value, 100)));
+}
+
+function render(){
+  var p = calcPay(S);
+  var monthlySave = Math.max(0, (p.net - S.spend) * (S.saveRate / 100));
+
+  $('netVal').textContent = won(p.net);
+  $('netSub').textContent = LANG === 'ko'
+    ? '월 ' + Math.round(S.weekly * S.weeks) + '시간 근무 기준 · 공제 ' + p.rate.toFixed(2) + '%'
+    : 'Based on ' + Math.round(S.weekly * S.weeks) + ' h/month · ' + p.rate.toFixed(2) + '% deducted';
+  $('baseVal').textContent = won(p.base);
+  $('holiVal').textContent = won(p.holiday);
+  $('grossVal').textContent = won(p.gross);
+  $('dedVal').textContent = '-' + won(p.deduction);
+  $('realHourly').textContent = won(p.realHourly);
+  $('yearVal').textContent = won(p.net * 12);
+  $('holiHours').textContent = (Math.round(p.holHours * 100) / 100) + 'h';
+  $('weekNet').textContent = won(p.weekNet);
+  $('monthSave').textContent = won(monthlySave);
+
+  var goal = S.goal, saved = S.saved, left = Math.max(0, goal - saved);
+  var pct = goal > 0 ? Math.min(100, saved / goal * 100) : 100;
+  $('goalFill').style.width = pct.toFixed(1) + '%';
+  $('goalPct').textContent = pct.toFixed(1) + '%';
+  $('goalLeft').textContent = left > 0 ? (LANG === 'ko' ? '남은 ' + won(left) : won(left) + ' to go') : (LANG === 'ko' ? '달성 🎉' : 'Reached 🎉');
+
+  var months = monthsToGoal(left, monthlySave);
+  var now = new Date();
+  var msg = '', dateTxt = '—', monthsTxt = '—';
+  if (left <= 0){
+    msg = LANG === 'ko' ? '목표를 이미 채웠어요. 다음 목표를 하나 더 세워 볼까요?' : 'Goal already reached — time to set the next one.';
+    monthsTxt = '0';
+  } else if (months === null){
+    msg = LANG === 'ko'
+      ? '지출이 수입보다 크거나 저축액이 0이라 지금은 목표에 닿지 않습니다. 월 지출이나 저축 비율을 조정해 보세요.'
+      : 'Spending eats the whole paycheque, so the goal never arrives at this rate. Try lowering spending or raising the saved share.';
+  } else {
+    var d = addMonths(now.getFullYear(), now.getMonth() + 1, months);
+    monthsTxt = LANG === 'ko' ? months + '개월' : months + ' mo';
+    dateTxt = LANG === 'ko' ? (d.y + '년 ' + d.m + '월') : (['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.m - 1] + ' ' + d.y);
+    msg = LANG === 'ko'
+      ? '매달 <b>' + won(monthlySave) + '</b>씩 모으면 <b>' + dateTxt + '</b>에 목표 ' + won(goal) + '에 닿습니다.'
+      : 'Saving <b>' + won(monthlySave) + '</b> a month gets you to ' + won(goal) + ' by <b>' + dateTxt + '</b>.';
+  }
+  $('monthsVal').textContent = monthsTxt;
+  $('dateVal').textContent = dateTxt;
+  $('goalMsg').innerHTML = msg;
+
+  var proj = project(saved, monthlySave, goal, 12), maxV = 1;
+  for (var i = 0; i < proj.length; i++){ if (proj[i].total > maxV) maxV = proj[i].total; }
+  var html = '';
+  for (var k = 0; k < proj.length; k++){
+    var h = Math.max(3, proj[k].total / maxV * 100);
+    var d2 = addMonths(now.getFullYear(), now.getMonth() + 1, k + 1);
+    html += '<div class="colbar' + (proj[k].reached ? ' done' : '') + '" title="' + won(proj[k].total) + '">' +
+            '<i style="height:' + h.toFixed(1) + '%"></i><b>' + d2.m + '</b></div>';
+  }
+  $('chart').innerHTML = html;
+}
+
+/* ---------- bind ---------- */
+['hourly','weekly','weeks','taxRate','goal','saved','spend','saveRate'].forEach(function(id){
+  var el = $(id);
+  el.value = S[id];
+  el.addEventListener('input', function(){ inputs(); save(); render(); });
+});
+$('useHoliday').checked = !!S.useHoliday;
+$('useHoliday').addEventListener('change', function(){ S.useHoliday = this.checked; save(); render(); });
+var dedBtns = document.querySelectorAll('#dedSeg button');
+for (var i = 0; i < dedBtns.length; i++){
+  (function(b){
+    b.setAttribute('aria-pressed', b.getAttribute('data-ded') === S.deduction ? 'true' : 'false');
+    b.addEventListener('click', function(){
+      S.deduction = b.getAttribute('data-ded');
+      for (var j = 0; j < dedBtns.length; j++){ dedBtns[j].setAttribute('aria-pressed', dedBtns[j] === b ? 'true' : 'false'); }
+      save(); render();
+    });
+  })(dedBtns[i]);
+}
+
+/* ---------- theme + lang ---------- */
+var themeBtn = $('themeBtn');
+function applyTheme(th){
+  document.documentElement.setAttribute('data-theme', th);
+  themeBtn.textContent = th === 'dark' ? '☀' : '☾';
+  try { localStorage.setItem('ndy.theme', th); } catch (e) {}
+}
+(function(){
+  var saved = null;
+  try { saved = localStorage.getItem('ndy.theme'); } catch (e) {}
+  if (!saved) saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  applyTheme(saved);
+})();
+themeBtn.addEventListener('click', function(){
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+});
+
+var langBtn = $('langBtn');
+var ORIG = [];
+(function(){
+  var nodes = document.querySelectorAll('[data-en]');
+  for (var i = 0; i < nodes.length; i++){ ORIG.push({ el: nodes[i], ko: nodes[i].textContent }); }
+})();
+function applyLang(l){
+  LANG = l;
+  document.documentElement.setAttribute('lang', l === 'ko' ? 'ko' : 'en');
+  langBtn.textContent = l === 'ko' ? 'EN' : '한국어';
+  for (var i = 0; i < ORIG.length; i++){
+    var it = ORIG[i], en = it.el.getAttribute('data-en');
+    it.el.textContent = (l === 'ko' || !en) ? it.ko : en;
+  }
+  try { localStorage.setItem('ndy.lang', l); } catch (e) {}
+  render();
+}
+langBtn.addEventListener('click', function(){ applyLang(LANG === 'ko' ? 'en' : 'ko'); });
+
+/* ---------- init ---------- */
+inputs();
+render();
+var savedLang = null;
+try { savedLang = localStorage.getItem('ndy.lang'); } catch (e) {}
+if (savedLang === 'en') applyLang('en');
+</script>
+</body>
+</html>

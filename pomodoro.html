@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Pomodoro &amp; Ambient Timer — Nedayurn Toolkit</title>
+<meta name="description" content="A single-file Pomodoro timer with session history, streaks and an offline ambient noise generator. Works with no internet, no install, no account.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%235b5bd6'/><circle cx='50' cy='50' r='24' fill='none' stroke='white' stroke-width='8'/><path d='M50 34v18l12 8' stroke='white' stroke-width='8' fill='none' stroke-linecap='round'/></svg>">
+<style>
+:root{
+  --bg:#f5f6fb; --surface:#ffffff; --surface-2:#f0f2f9; --surface-3:#e9ecf6;
+  --text:#11141d; --muted:#5c6579; --line:#e2e6f0;
+  --accent:#5b5bd6; --accent-2:#8b5cf6; --accent-soft:rgba(91,91,214,.10); --on-accent:#ffffff;
+  --good:#0f9d76; --warn:#c2740a; --track:#e4e8f2;
+  --shadow:0 10px 30px rgba(17,20,29,.07); --shadow-lg:0 24px 60px rgba(17,20,29,.12);
+}
+html[data-theme="dark"]{
+  --bg:#0a0c12; --surface:#131722; --surface-2:#181d2b; --surface-3:#1f2536;
+  --text:#eef1f9; --muted:#98a2b8; --line:#252c3f;
+  --accent:#7d7dff; --accent-2:#a78bfa; --accent-soft:rgba(125,125,255,.16); --on-accent:#0a0c12;
+  --good:#34d399; --warn:#fbbf24; --track:#232a3c;
+  --shadow:0 10px 30px rgba(0,0,0,.35); --shadow-lg:0 24px 60px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 600px at 15% -10%, var(--accent-soft), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(139,92,246,.10), transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+.topbar .inner{max-width:1080px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);letter-spacing:-.01em}
+.brand:hover{text-decoration:none}
+.logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(91,91,214,.35)}
+.tools{display:flex;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.icon{padding:7px 10px;font-size:15px;line-height:1}
+.hero{padding:44px 0 26px}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:6px 12px}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.14;letter-spacing:-.03em;margin:16px 0 10px;font-weight:800}
+.grad{background:linear-gradient(100deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{margin:0;color:var(--muted);font-size:16px;max-width:60ch}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start;margin-top:26px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;font-weight:700}
+.timer-card{display:flex;flex-direction:column;align-items:center;gap:20px}
+.modes{display:flex;gap:6px;background:var(--surface-2);border-radius:12px;padding:5px;width:100%}
+.modes button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;padding:9px 6px;border-radius:9px;cursor:pointer;transition:.15s}
+.modes button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(17,20,29,.08)}
+html[data-theme="dark"] .modes button[aria-selected="true"]{background:var(--surface-3)}
+.ringwrap{position:relative;width:min(340px,78vw);aspect-ratio:1}
+.ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:var(--track);stroke-width:12}
+.ring-bar{fill:none;stroke:url(#g1);stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.ring-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.time{font-variant-numeric:tabular-nums;font-size:clamp(46px,11vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.mode-label{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.rounds{font-size:13px;color:var(--muted)}
+.controls{display:flex;gap:10px;align-items:center;width:100%;max-width:360px}
+.btn{border:0;border-radius:14px;font:inherit;font-weight:700;cursor:pointer;transition:transform .12s,box-shadow .15s,background .15s;padding:14px 18px}
+.btn:active{transform:translateY(1px)}
+.btn-primary{flex:2;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;box-shadow:0 10px 24px rgba(91,91,214,.32)}
+html[data-theme="dark"] .btn-primary{color:#0a0c12}
+.btn-ghost{flex:1;background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+.btn-ghost:hover{background:var(--surface-3)}
+.hint{font-size:12.5px;color:var(--muted);text-align:center;margin:0}
+kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;background:var(--surface-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--surface-2);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted);font-weight:600}
+.right-col{display:flex;flex-direction:column;gap:18px}
+.sound-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sound{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface-2);border-radius:11px;padding:10px 12px;font:inherit;font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer;transition:.15s}
+.sound:hover{border-color:var(--accent)}
+.sound[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.vol{display:flex;align-items:center;gap:10px;margin-top:12px}
+.vol label{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto}
+.log li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:7px 10px;border-radius:9px;background:var(--surface-2);color:var(--muted)}
+.log li b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.empty{font-size:13px;color:var(--muted);margin:0}
+details.settings{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+details.settings summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);list-style:none;display:flex;align-items:center;gap:6px}
+details.settings summary::-webkit-details-marker{display:none}
+details.settings summary::before{content:"▸";font-size:11px;transition:.15s}
+details.settings[open] summary::before{transform:rotate(90deg)}
+.field-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.field input[type=number]{font:inherit;font-size:14px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);width:100%}
+.field input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;margin-top:12px}
+.switch{position:relative;width:42px;height:24px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch span{position:absolute;inset:0;background:var(--track);border-radius:999px;transition:.18s;pointer-events:none}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch input:checked + span{background:var(--accent)}
+.switch input:checked + span::after{transform:translateX(18px)}
+footer{margin-top:34px;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+footer .links{display:flex;gap:14px;flex-wrap:wrap}
+.note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="index.html"><span class="logo">◈</span><span>Nedayurn Toolkit</span></a>
+    <div class="tools">
+      <button class="chip" id="langBtn" data-en="한국어">EN</button>
+      <button class="chip icon" id="themeBtn" title="Theme" aria-label="Toggle theme">☾</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="kicker" data-en="Tool 01 · Focus">툴 01 · 집중</span>
+    <h1>Focus <span class="grad">Pomodoro</span><br data-en=""> &amp; Ambient Timer</h1>
+    <p class="lede" data-en="A 25/5 timer that keeps its own record. Session log, daily streak and an offline rain/brown-noise generator — one HTML file, no account, works with the Wi-Fi off.">25분 집중 · 5분 휴식 타이머에 세션 기록과 연속 달성일, 오프라인 앰비언트 사운드까지. 설치·로그인 없이 HTML 파일 하나로, 인터넷이 꺼져 있어도 그대로 돌아갑니다.</p>
+  </section>
+
+  <div class="grid">
+    <!-- TIMER -->
+    <section class="card timer-card" aria-label="Timer">
+      <div class="modes" role="tablist">
+        <button role="tab" data-mode="focus" aria-selected="true" id="tab-focus" data-en="Focus 25">집중 25</button>
+        <button role="tab" data-mode="short" aria-selected="false" id="tab-short" data-en="Short 5">휴식 5</button>
+        <button role="tab" data-mode="long" aria-selected="false" id="tab-long" data-en="Long 15">긴 휴식 15</button>
+      </div>
+
+      <div class="ringwrap">
+        <svg viewBox="0 0 260 260" aria-hidden="true">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#5b5bd6"/><stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="130" cy="130" r="116"/>
+          <circle class="ring-bar" id="ring" cx="130" cy="130" r="116" stroke-dasharray="728.85" stroke-dashoffset="0"/>
+        </svg>
+        <div class="ring-in">
+          <span class="mode-label" id="modeLabel" data-en="Focus">집중</span>
+          <span class="time" id="time" role="timer" aria-live="off">25:00</span>
+          <span class="rounds" id="rounds" data-en="Round 1 of 4">1 / 4 라운드</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="startBtn" data-en="Start">시작</button>
+        <button class="btn btn-ghost" id="resetBtn" data-en="Reset">리셋</button>
+      </div>
+      <p class="hint" data-en="Space = start / pause · R = reset · progress is kept in your browser only">Space 시작·일시정지 · R 리셋 · 기록은 내 브라우저에만 저장됩니다</p>
+
+      <details class="settings">
+        <summary data-en="Settings">설정</summary>
+        <div class="field-grid">
+          <div class="field"><label for="sFocus" data-en="Focus (min)">집중 (분)</label><input type="number" id="sFocus" min="1" max="120" step="1" value="25"></div>
+          <div class="field"><label for="sShort" data-en="Short break">짧은 휴식 (분)</label><input type="number" id="sShort" min="1" max="60" step="1" value="5"></div>
+          <div class="field"><label for="sLong" data-en="Long break">긴 휴식 (분)</label><input type="number" id="sLong" min="1" max="90" step="1" value="15"></div>
+          <div class="field"><label for="sEvery" data-en="Long break every">긴 휴식 주기 (회)</label><input type="number" id="sEvery" min="2" max="12" step="1" value="4"></div>
+        </div>
+        <div class="switch-row"><span data-en="Auto-start next session">다음 세션 자동 시작</span><label class="switch"><input type="checkbox" id="sAuto"><span></span></label></div>
+        <div class="switch-row"><span data-en="Chime when a session ends">세션 종료 알림음</span><label class="switch"><input type="checkbox" id="sChime" checked><span></span></label></div>
+        <div class="switch-row"><span data-en="Show time in tab title">탭 제목에 남은 시간 표시</span><label class="switch"><input type="checkbox" id="sTitle" checked><span></span></label></div>
+      </details>
+    </section>
+
+    <!-- SIDE -->
+    <div class="right-col">
+      <section class="card">
+        <h2 data-en="Today">오늘</h2>
+        <div class="stats">
+          <div class="stat"><b id="stSessions">0</b><span data-en="Sessions">완료 세션</span></div>
+          <div class="stat"><b id="stMinutes">0</b><span data-en="Focus minutes">집중 분</span></div>
+          <div class="stat"><b id="stStreak">0</b><span data-en="Day streak">연속 달성일</span></div>
+          <div class="stat"><b id="stAll">0</b><span data-en="All-time hours">누적 시간</span></div>
+        </div>
+        <div class="sound-row" style="margin-top:16px">
+          <button class="sound" data-sound="off" aria-pressed="true" data-en="🔇 Off">🔇 끄기</button>
+          <button class="sound" data-sound="rain" aria-pressed="false" data-en="🌧 Rain">🌧 빗소리</button>
+          <button class="sound" data-sound="brown" aria-pressed="false" data-en="🟤 Brown">🟤 브라운 노이즈</button>
+          <button class="sound" data-sound="pink" aria-pressed="false" data-en="🩷 Pink">🩷 핑크 노이즈</button>
+        </div>
+        <div class="vol"><label for="volRange" data-en="Volume">볼륨</label><input type="range" id="volRange" min="0" max="100" value="35"></div>
+      </section>
+
+      <section class="card">
+        <h2 data-en="Session log (today)">세션 기록 (오늘)</h2>
+        <ul class="log" id="logList"></ul>
+        <p class="note" id="logNote" data-en="Nothing yet — press Start.">아직 기록이 없어요. 시작을 눌러 보세요.</p>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>© 2027 Nedayurn Toolkit · MIT License</span>
+    <span class="links">
+      <a href="index.html" data-en="← All tools">← 전체 툴</a>
+      <a href="https://ko-fi.com/nedayurnstudio" target="_blank" rel="noopener">☕ Ko-fi</a>
+      <a href="https://github.com/nedayurn" target="_blank" rel="noopener">GitHub</a>
+    </span>
+  </footer>
+</main>
+
+<script>
+/* ---------- core (pure) ---------- */
+/* CORE-START */
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function fmtTime(sec){
+  sec = Math.max(0, Math.round(sec));
+  return pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
+}
+function dayKey(ms){
+  var d = new Date(ms);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function focusOnly(list){
+  var out = [];
+  for (var i = 0; i < list.length; i++){ if (list[i] && list[i].mode === 'focus') out.push(list[i]); }
+  return out;
+}
+function sessionsOn(list, key){
+  var out = [];
+  for (var i = 0; i < list.length; i++){ if (list[i] && list[i].mode === 'focus' && dayKey(list[i].t) === key) out.push(list[i]); }
+  return out;
+}
+function minutesOn(list, key){
+  var s = sessionsOn(list, key), m = 0;
+  for (var i = 0; i < s.length; i++){ m += Number(s[i].m) || 0; }
+  return m;
+}
+function totalMinutes(list){
+  var f = focusOnly(list), m = 0;
+  for (var i = 0; i < f.length; i++){ m += Number(f[i].m) || 0; }
+  return m;
+}
+function streakDays(list, nowMs){
+  var set = {}, f = focusOnly(list);
+  for (var i = 0; i < f.length; i++){ set[dayKey(f[i].t)] = true; }
+  var count = 0, cursor = nowMs;
+  if (!set[dayKey(cursor)]){ cursor = cursor - 86400000; }
+  while (set[dayKey(cursor)]){ count++; cursor = cursor - 86400000; }
+  return count;
+}
+function nextMode(mode, doneFocus, longEvery){
+  if (mode !== 'focus') return 'focus';
+  var n = (longEvery && longEvery > 0) ? longEvery : 4;
+  return (doneFocus % n === 0) ? 'long' : 'short';
+}
+function clampInt(v, min, max, fallback){
+  var n = parseInt(v, 10);
+  if (isNaN(n)) return fallback;
+  if (n < min) return min;
+  if (n > max) return max;
+  return n;
+}
+function money0(n){ return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+/* CORE-END */
+
+/* ---------- i18n ---------- */
+var LANG = 'ko';
+var T = {
+  start:{ ko:'시작', en:'Start' }, pause:{ ko:'일시정지', en:'Pause' }, resume:{ ko:'계속', en:'Resume' },
+  reset:{ ko:'리셋', en:'Reset' },
+  focus:{ ko:'집중', en:'Focus' }, short:{ ko:'휴식', en:'Short break' }, long:{ ko:'긴 휴식', en:'Long break' },
+  round:{ ko:'라운드', en:'Round' }, of:{ ko:'/', en:'of' },
+  doneMsg:{ ko:'세션 완료! 잠깐 쉬어 가요.', en:'Session complete — take a break.' },
+  logTitle:{ ko:'세션 기록 (오늘)', en:'Session log (today)' },
+  empty:{ ko:'아직 기록이 없어요. 시작을 눌러 보세요.', en:'Nothing yet — press Start.' },
+  streak0:{ ko:'연속 달성일', en:'Day streak' }
+};
+function t(key){ var e = T[key]; return e ? (e[LANG] || e.ko) : key; }
+
+/* ---------- state ---------- */
+var LS = 'ndy.pomodoro.v1';
+var DEFAULTS = { focus:25, short:5, long:15, longEvery:4, auto:false, chime:true, title:true, ambient:'off', volume:35 };
+var S = load();
+
+function load(){
+  var base = { settings: JSON.parse(JSON.stringify(DEFAULTS)), sessions: [], doneFocus: 0 };
+  try {
+    var raw = localStorage.getItem(LS);
+    if (!raw) return base;
+    var o = JSON.parse(raw) || {};
+    if (o.settings) for (var k in DEFAULTS) if (o.settings[k] !== undefined) base.settings[k] = o.settings[k];
+    if (Array.isArray(o.sessions)) base.sessions = o.sessions.slice(-2000);
+    base.doneFocus = Number(o.doneFocus) || 0;
+  } catch (e) {}
+  return base;
+}
+function save(){ try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- timer ---------- */
+var mode = 'focus', remain = S.settings.focus * 60, endAt = 0, running = false, raf = 0;
+
+var elTime = document.getElementById('time');
+var elRing = document.getElementById('ring');
+var elMode = document.getElementById('modeLabel');
+var elRounds = document.getElementById('rounds');
+var startBtn = document.getElementById('startBtn');
+
+function totalSec(){ return S.settings[mode] * 60; }
+function modeKo(){ return mode === 'focus' ? '집중' : (mode === 'short' ? '휴식' : '긴 휴식'); }
+
+function paint(){
+  elTime.textContent = fmtTime(remain);
+  var pct = totalSec() > 0 ? (1 - remain / totalSec()) : 0;
+  if (pct < 0) pct = 0; if (pct > 1) pct = 1;
+  var C = 2 * Math.PI * 116;
+  elRing.setAttribute('stroke-dasharray', C.toFixed(2));
+  elRing.setAttribute('stroke-dashoffset', (C * (1 - pct)).toFixed(2));
+  elMode.textContent = modeKo();
+  var n = S.settings.longEvery || 4;
+  var inCycle = (S.doneFocus % n) + 1;
+  elRounds.textContent = LANG === 'ko'
+    ? (inCycle + ' / ' + n + ' 라운드')
+    : (inCycle + ' of ' + n + ' rounds');
+  startBtn.textContent = running ? t('pause') : (remain === totalSec() ? t('start') : t('resume'));
+  document.body.classList.toggle('running', running);
+}
+function setMode(m, opts){
+  opts = opts || {};
+  mode = m;
+  remain = totalSec();
+  running = false;
+  cancelAnimationFrame(raf);
+  var tabs = document.querySelectorAll('.modes button');
+  for (var i = 0; i < tabs.length; i++){ tabs[i].setAttribute('aria-selected', tabs[i].getAttribute('data-mode') === m ? 'true' : 'false'); }
+  paint();
+  document.title = 'Focus Pomodoro & Ambient Timer — Nedayurn Toolkit';
+  if (opts.autostart) start();
+}
+function tick(){
+  if (!running) return;
+  var left = (endAt - Date.now()) / 1000;
+  if (left <= 0){ remain = 0; paint(); complete(); return; }
+  remain = Math.ceil(left);
+  paint();
+  if (S.settings.title) document.title = fmtTime(remain) + ' · ' + modeKo();
+  raf = requestAnimationFrame(tick);
+}
+function start(){
+  if (running) return;
+  running = true;
+  endAt = Date.now() + remain * 1000;
+  paint();
+  tick();
+}
+function pause(){
+  if (!running) return;
+  running = false;
+  remain = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+  cancelAnimationFrame(raf);
+  paint();
+}
+function reset(){
+  running = false; cancelAnimationFrame(raf);
+  remain = totalSec(); paint();
+  document.title = 'Focus Pomodoro & Ambient Timer — Nedayurn Toolkit';
+}
+function complete(){
+  running = false; cancelAnimationFrame(raf);
+  if (mode === 'focus'){
+    S.sessions.push({ t: Date.now(), m: S.settings.focus, mode: 'focus' });
+    S.doneFocus = (S.doneFocus || 0) + 1;
+    save();
+    renderStats(); renderLog();
+    if (S.settings.chime) chime();
+    var nx = nextMode('focus', S.doneFocus, S.settings.longEvery);
+    setMode(nx, { autostart: S.settings.auto });
+  } else {
+    if (S.settings.chime) chime();
+    setMode('focus', { autostart: S.settings.auto });
+  }
+  if (navigator.vibrate) { try { navigator.vibrate([120, 80, 120]); } catch (e) {} }
+}
+
+startBtn.addEventListener('click', function(){ running ? pause() : start(); });
+document.getElementById('resetBtn').addEventListener('click', reset);
+var tabs = document.querySelectorAll('.modes button');
+for (var i = 0; i < tabs.length; i++){
+  tabs[i].addEventListener('click', function(){ setMode(this.getAttribute('data-mode')); });
+}
+document.addEventListener('keydown', function(e){
+  var tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.code === 'Space'){ e.preventDefault(); running ? pause() : start(); }
+  if (e.key === 'r' || e.key === 'R'){ reset(); }
+});
+
+/* ---------- stats + log ---------- */
+function renderStats(){
+  var now = Date.now(), key = dayKey(now);
+  var today = sessionsOn(S.sessions, key);
+  document.getElementById('stSessions').textContent = String(today.length);
+  document.getElementById('stMinutes').textContent = String(minutesOn(S.sessions, key));
+  document.getElementById('stStreak').textContent = String(streakDays(S.sessions, now));
+  document.getElementById('stAll').textContent = (totalMinutes(S.sessions) / 60).toFixed(1);
+}
+function renderLog(){
+  var key = dayKey(Date.now());
+  var today = sessionsOn(S.sessions, key).slice().reverse();
+  var ul = document.getElementById('logList');
+  ul.innerHTML = '';
+  for (var i = 0; i < today.length && i < 12; i++){
+    var d = new Date(today[i].t);
+    var li = document.createElement('li');
+    var l = document.createElement('span');
+    l.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    var r = document.createElement('b');
+    r.textContent = today[i].m + (LANG === 'ko' ? '분 집중' : ' min');
+    li.appendChild(l); li.appendChild(r);
+    ul.appendChild(li);
+  }
+  document.getElementById('logNote').style.display = today.length ? 'none' : 'block';
+}
+
+/* ---------- settings UI ---------- */
+var ids = { focus:'sFocus', short:'sShort', long:'sLong', longEvery:'sEvery' };
+function bindSettings(){
+  for (var k in ids){
+    (function(key, id){
+      var el = document.getElementById(id);
+      el.value = S.settings[key];
+      el.addEventListener('change', function(){
+        var lo = key === 'longEvery' ? 2 : 1, hi = key === 'longEvery' ? 12 : 120;
+        S.settings[key] = clampInt(el.value, lo, hi, DEFAULTS[key]);
+        el.value = S.settings[key];
+        if (key !== 'longEvery' && key === mode) { remain = totalSec(); }
+        save(); paint();
+      });
+    })(k, ids[k]);
+  }
+  var auto = document.getElementById('sAuto'), chimeEl = document.getElementById('sChime'), titleEl = document.getElementById('sTitle');
+  auto.checked = !!S.settings.auto; chimeEl.checked = !!S.settings.chime; titleEl.checked = !!S.settings.title;
+  auto.addEventListener('change', function(){ S.settings.auto = auto.checked; save(); });
+  chimeEl.addEventListener('change', function(){ S.settings.chime = chimeEl.checked; save(); });
+  titleEl.addEventListener('change', function(){ S.settings.title = titleEl.checked; if (!titleEl.checked) document.title = 'Focus Pomodoro & Ambient Timer — Nedayurn Toolkit'; save(); });
+}
+
+/* ---------- ambient audio ---------- */
+var AC = null, src = null, gainNode = null, filt = null, noiseType = S.settings.ambient;
+
+function noiseBuffer(ctx, type){
+  var len = ctx.sampleRate * 3;
+  var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  var d = buf.getChannelData(0), last = 0, b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for (var i = 0; i < len; i++){
+    var w = Math.random() * 2 - 1;
+    if (type === 'brown'){ last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+    else if (type === 'pink'){
+      b0 = 0.99886*b0 + w*0.0555179; b1 = 0.99332*b1 + w*0.0750759;
+      b2 = 0.96900*b2 + w*0.1538520; b3 = 0.86650*b3 + w*0.3104856;
+      b4 = 0.55000*b4 + w*0.5329522; b5 = -0.7616*b5 - w*0.0168980;
+      d[i] = (b0+b1+b2+b3+b4+b5+b6+w*0.5362) * 0.11; b6 = w * 0.115926;
+    } else { d[i] = w * 0.85; }
+  }
+  return buf;
+}
+function stopNoise(){
+  if (src){ try { src.stop(); } catch (e) {} src.disconnect(); src = null; }
+}
+function startNoise(type){
+  stopNoise();
+  if (type === 'off') return;
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    if (!gainNode){ gainNode = AC.createGain(); gainNode.connect(AC.destination); }
+    gainNode.gain.value = S.settings.volume / 100 * 0.6;
+    var b = noiseBuffer(AC, type);
+    src = AC.createBufferSource(); src.buffer = b; src.loop = true;
+    if (type === 'rain'){
+      filt = AC.createBiquadFilter(); filt.type = 'bandpass'; filt.frequency.value = 1400; filt.Q.value = 0.5;
+      src.connect(filt); filt.connect(gainNode);
+    } else { src.connect(gainNode); }
+    src.start();
+  } catch (e) {}
+}
+function setSound(type){
+  noiseType = type; S.settings.ambient = type; save();
+  var btns = document.querySelectorAll('.sound');
+  for (var i = 0; i < btns.length; i++){ btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-sound') === type ? 'true' : 'false'); }
+  startNoise(type);
+}
+var soundBtns = document.querySelectorAll('.sound');
+for (var j = 0; j < soundBtns.length; j++){
+  soundBtns[j].addEventListener('click', function(){ setSound(this.getAttribute('data-sound')); });
+}
+var volRange = document.getElementById('volRange');
+volRange.value = S.settings.volume;
+volRange.addEventListener('input', function(){
+  S.settings.volume = clampInt(volRange.value, 0, 100, 35);
+  if (gainNode) gainNode.gain.value = S.settings.volume / 100 * 0.6;
+  save();
+});
+function chime(){
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    var now = AC.currentTime;
+    [880, 1174.7].forEach(function(f, i){
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, now + i * 0.18);
+      g.gain.exponentialRampToValueAtTime(0.22, now + i * 0.18 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.18 + 0.9);
+      o.connect(g); g.connect(AC.destination);
+      o.start(now + i * 0.18); o.stop(now + i * 0.18 + 1);
+    });
+  } catch (e) {}
+}
+
+/* ---------- theme + lang ---------- */
+var themeBtn = document.getElementById('themeBtn');
+function applyTheme(th){
+  document.documentElement.setAttribute('data-theme', th);
+  themeBtn.textContent = th === 'dark' ? '☀' : '☾';
+  try { localStorage.setItem('ndy.theme', th); } catch (e) {}
+}
+(function initTheme(){
+  var saved = null;
+  try { saved = localStorage.getItem('ndy.theme'); } catch (e) {}
+  if (!saved) saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  applyTheme(saved);
+})();
+themeBtn.addEventListener('click', function(){
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+});
+
+var langBtn = document.getElementById('langBtn');
+var ORIG = [];
+function cacheOriginals(){
+  var nodes = document.querySelectorAll('[data-en]');
+  for (var i = 0; i < nodes.length; i++){ ORIG.push({ el: nodes[i], ko: nodes[i].textContent }); }
+}
+cacheOriginals();
+function applyLang(l){
+  LANG = l;
+  document.documentElement.setAttribute('lang', l === 'ko' ? 'ko' : 'en');
+  langBtn.textContent = l === 'ko' ? 'EN' : '한국어';
+  for (var i = 0; i < ORIG.length; i++){
+    var it = ORIG[i];
+    var en = it.el.getAttribute('data-en');
+    it.el.textContent = (l === 'ko' || !en) ? it.ko : en;
+  }
+  try { localStorage.setItem('ndy.lang', l); } catch (e) {}
+  startBtn.textContent = running ? t('pause') : (remain === totalSec() ? t('start') : t('resume'));
+  document.querySelector('.log').previousElementSibling.textContent = t('logTitle');
+  document.getElementById('logNote').textContent = t('empty');
+  paint(); renderStats(); renderLog();
+}
+langBtn.addEventListener('click', function(){ applyLang(LANG === 'ko' ? 'en' : 'ko'); });
+
+/* ---------- init ---------- */
+bindSettings();
+setMode('focus');
+renderStats(); renderLog();
+if (S.settings.ambient !== 'off'){
+  var bs = document.querySelectorAll('.sound');
+  for (var k = 0; k < bs.length; k++){ bs[k].setAttribute('aria-pressed', bs[k].getAttribute('data-sound') === S.settings.ambient ? 'true' : 'false'); }
+}
+var savedLang = null;
+try { savedLang = localStorage.getItem('ndy.lang'); } catch (e) {}
+if (savedLang === 'en') applyLang('en');
+
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden && running){
+    var left = (endAt - Date.now()) / 1000;
+    if (left <= 0){ remain = 0; paint(); complete(); }
+    else { remain = Math.ceil(left); paint(); }
+  }
+});
+</script>
+</body>
+</html>
